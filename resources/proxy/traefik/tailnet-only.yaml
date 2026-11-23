@@ -11,7 +11,7 @@
 #   2. tailnet-only-page: errors middleware, outermost, that catches only 418, fetches /403.html from error-pages
 #      (edge/error-pages) and rewrites the status to 403. The client sees HTTP 403 and the branded page.
 # The peer is a tailnet address only when the client reached the node over Tailscale, which the DNS side arranges:
-# tailnet clients resolve every ingress name to the tailnet IPs of zeus-01, hades-01, hades-02 and hera-01
+# tailnet clients resolve every ingress name to the tailnet IPs of hades-01 and hades-02
 # (edge/powerdns, shadow zones; see its README). Everyone else (Cloudflare edge IPs, direct public clients) is refused.
 # With Tailscale off the name still resolves publicly, so the request arrives via Cloudflare or straight at a node
 # and is refused here.

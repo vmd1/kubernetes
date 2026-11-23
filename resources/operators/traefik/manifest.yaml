@@ -190,7 +190,7 @@ spec:
               summary: Answers /.vmd1/trace with connection info (host, ip, tls, http, node, region) as text, HTML or JSON.
               testData:
                 regions:
-                  zeus-01: uk-london-cloud
+                  hera-02: fr-marseille-cloud
             go.mod: |
               module github.com/vmd1/traefik-trace
 

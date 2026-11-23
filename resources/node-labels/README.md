@@ -6,7 +6,7 @@ One `Node` manifest per node carrying the labels workloads select on, applied by
 
 | File | Description |
 | :--- | :--- |
-| [kustomization.yaml](kustomization.yaml) | Lists the eight node files. |
+| [kustomization.yaml](kustomization.yaml) | Lists the six node files. |
 | `<node>.yaml` | Labels for that node: `node-role.kubernetes.io/*`, `topology.kubernetes.io/*`, `node.vmd1.homelab/*`, `storage.vmd1.homelab/*`, `node-type`, Longhorn. |
 
 ## Design Decisions
@@ -17,6 +17,7 @@ One `Node` manifest per node carrying the labels workloads select on, applied by
 - **Never pruned**: each Node is annotated `kustomize.toolkit.fluxcd.io/prune: disabled`, so removing a file can never delete a Node. Removing a label from a file does remove that label from the node.
 - **`wait: false`**: Flux does not health-check Nodes here, so a NotReady node never stalls this layer.
 - **New node**: join it, then add its file. Flux only patches existing Nodes; a file for a node that has not joined creates an empty Node object, so do not add one early.
+- **Retiring a node**: delete the node (`kubectl delete node <name>`) *and* its file. The Node objects are never pruned, and while the file is in git Flux recreates the deleted Node as an empty placeholder (no kubelet, `NotReady`), which Traefik's DaemonSet and every other all-node DaemonSet then schedule a Pending pod for. This happened with zeus-01 and zeus-02 (removed 2026-11-23).
 
 ## Related
 

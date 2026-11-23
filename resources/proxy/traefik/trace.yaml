@@ -11,8 +11,6 @@ spec:
       regions:
         hades-01: uk-home
         hades-02: uk-home
-        zeus-01: uk-london-cloud
-        zeus-02: uk-london-cloud
         ares-01: in-mumbai-cloud
         ares-02: in-mumbai-cloud
         hera-01: fr-marseille-cloud
