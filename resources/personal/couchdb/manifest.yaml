@@ -27,6 +27,9 @@ data:
 
     [chttpd]
     require_valid_user = true
+    # Otherwise the Deployment's own readinessProbe (GET /_up, no credentials) gets 401 and the pod
+    # never goes Ready, even though CouchDB itself is healthy.
+    require_valid_user_except_for_up = true
     max_http_request_size = 4294967296
     enable_cors = true
 
@@ -75,6 +78,21 @@ spec:
           operator: "Exists"
           effect: "NoExecute"
           tolerationSeconds: 60
+      # local.d must be a writable, ordinary filesystem: the image's entrypoint does
+      # `find /opt/couchdb ! (-user couchdb) -exec chown couchdb ...` on every startup, and a ConfigMap
+      # mount is always read-only, so mounting the ini there directly makes that chown fail and the
+      # entrypoint (set -e) exits 1 before CouchDB ever starts. Copy it into an emptyDir instead.
+      initContainers:
+        - name: init-config
+          image: couchdb:3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17
+          command: ["cp", "/config-src/10-livesync.ini", "/local.d/10-livesync.ini"]
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: couchdb-livesync-config
+              mountPath: /config-src
+            - name: couchdb-local-d
+              mountPath: /local.d
       containers:
         - name: couchdb
           image: couchdb:3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17
@@ -108,9 +126,8 @@ spec:
           volumeMounts:
             - name: couchdb-data
               mountPath: /opt/couchdb/data
-            - name: couchdb-livesync-config
-              mountPath: /opt/couchdb/etc/local.d/10-livesync.ini
-              subPath: 10-livesync.ini
+            - name: couchdb-local-d
+              mountPath: /opt/couchdb/etc/local.d
       volumes:
         - name: couchdb-data
           persistentVolumeClaim:
@@ -118,6 +135,8 @@ spec:
         - name: couchdb-livesync-config
           configMap:
             name: couchdb-livesync-config
+        - name: couchdb-local-d
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
