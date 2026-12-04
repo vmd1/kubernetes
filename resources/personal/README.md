@@ -8,6 +8,7 @@ Files, notes, passwords and chat. Applied by the `personal` Flux Kustomization (
 | :--- | :--- |
 | [vaultwarden/](vaultwarden/README.md) | Lightweight Bitwarden-compatible password vault (PostgreSQL + Authelia SSO). |
 | [matrix/](matrix/README.md) | Self-hosted Matrix stack: `continuwuity` homeserver, FluffyChat web client, and mautrix bridges. |
+| [couchdb/](couchdb/README.md) | Single-node CouchDB, sync backend for the Obsidian `obsidian-livesync` plugin. |
 
 ## Related
 
