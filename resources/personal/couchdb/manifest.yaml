@@ -40,7 +40,10 @@ data:
     WWW-Authenticate = Basic realm="couchdb"
 
     [cors]
-    origins = app://obsidian.md, capacitor://localhost, http://localhost
+    # No spaces after the commas: CouchDB's own "Check server requirements" step in the LiveSync
+    # wizard flagged cors.origins as "wrong" with them present and wanted this exact comma-joined form.
+    # https://localhost is Capacitor's Android origin (iOS uses capacitor://localhost instead).
+    origins = app://obsidian.md,capacitor://localhost,http://localhost,https://localhost
     credentials = true
     headers = accept, authorization, content-type, origin, referer
     methods = GET, PUT, POST, HEAD, DELETE
