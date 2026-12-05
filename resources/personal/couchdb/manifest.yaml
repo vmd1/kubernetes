@@ -23,7 +23,8 @@ data:
   10-livesync.ini: |
     [couchdb]
     single_node = true
-    max_document_size = 50000000
+    # 500MB: default (~8MB) and even 50MB was too small for the vault's large attachments.
+    max_document_size = 500000000
 
     [chttpd]
     require_valid_user = true
