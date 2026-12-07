@@ -407,3 +407,16 @@ spec:
     pods: "25"
     persistentvolumeclaims: "5"
     requests.storage: "20Gi"
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: default-quota
+  namespace: edge-rollout
+  labels:
+    vmd1.homelab/policy: quota-default
+spec:
+  hard:
+    pods: "10"
+    persistentvolumeclaims: "3"
+    requests.storage: "20Gi"

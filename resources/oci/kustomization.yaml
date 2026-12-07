@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - oci-reboot
   - firewall
+  - edge-rollout

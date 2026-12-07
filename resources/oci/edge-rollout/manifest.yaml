@@ -1,0 +1,115 @@
+# Weekly rollout of the edge-node image (docs: README.md here).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: edge-rollout
+  namespace: edge-rollout
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: edge-rollout
+rules:
+  - apiGroups: [""]
+    resources: [nodes]
+    verbs: [get, list, patch]   # patch: cordon and uncordon
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods/eviction]
+    verbs: [create]
+  - apiGroups: [apps]
+    resources: [daemonsets, replicasets, statefulsets]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: edge-rollout
+subjects:
+  - {kind: ServiceAccount, name: edge-rollout, namespace: edge-rollout}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: edge-rollout
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: edge-rollout
+  namespace: edge-rollout
+spec:
+  schedule: "0 10 * * 2"
+  timeZone: Europe/London
+  suspend: true   # until the auth key exists and a dry run has passed (README.md)
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0   # a failed rollout needs a person, not a retry
+      activeDeadlineSeconds: 7200
+      template:
+        spec:
+          restartPolicy: Never
+          serviceAccountName: edge-rollout
+          # never on an edge node: it would drain itself
+          nodeSelector:
+            node-role.kubernetes.io/control-plane: "true"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile: {type: RuntimeDefault}
+          initContainers:
+            # Native sidecar. noded only accepts tailnet callers; userspace mode needs no capabilities or /dev/net/tun,
+            # and nodectl reaches the nodes through its local HTTP proxy.
+            - name: tailscale
+              image: ghcr.io/tailscale/tailscale:v1.104.4@sha256:ed6480b33c6eb67c9cbd203ed42b9fb57e361986725b6856def71b7a3d9e276c
+              restartPolicy: Always
+              env:
+                - name: TS_AUTHKEY
+                  valueFrom:
+                    secretKeyRef: {name: edge-rollout-authkey, key: TS_AUTHKEY}
+                - {name: TS_EXTRA_ARGS, value: "--advertise-tags=tag:rollout"}
+                - {name: TS_HOSTNAME, value: edge-rollout}
+                - {name: TS_USERSPACE, value: "true"}
+                - {name: TS_ACCEPT_DNS, value: "false"}
+                - {name: TS_KUBE_SECRET, value: ""}   # state stays in memory
+                - {name: TS_SOCKET, value: /tmp/tailscaled.sock}
+                - {name: TS_OUTBOUND_HTTP_PROXY_LISTEN, value: "localhost:1055"}
+              startupProbe:
+                exec:
+                  command: [tailscale, --socket=/tmp/tailscaled.sock, ip, "-4"]
+                periodSeconds: 3
+                failureThreshold: 40
+              resources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {memory: 192Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              volumeMounts:
+                - {name: tmp, mountPath: /tmp}
+          containers:
+            - name: rollout
+              image: ghcr.io/vmd1/edge-rollout:latest@sha256:78bae151eec47f7a5feff6f756feeb7e52847962393249b0968158a6144a8151
+              args: [--yes, rollout, --parallel, "2"]
+              env:
+                - {name: HTTPS_PROXY, value: "http://localhost:1055"}
+                - {name: NO_PROXY, value: "XXX.XXX.XXX.XXX/16,localhost"}   # the Kubernetes API stays direct
+                - {name: HOME, value: /tmp}
+              resources:
+                requests: {cpu: 20m, memory: 64Mi}
+                limits: {memory: 256Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              volumeMounts:
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - name: tmp
+              emptyDir: {}

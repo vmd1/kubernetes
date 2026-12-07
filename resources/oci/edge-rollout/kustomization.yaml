@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - manifest.yaml
+
+components:
+  - ../../policies/components/netpol-baseline
+  - ../../policies/components/netpol-api-server
+  - ../../policies/components/netpol-egress-public
+
+patches:
+  # no ingress at all: the Traefik and monitoring placeholders (port 1) stay closed
+  - target: {kind: NetworkPolicy}
+    patch: |-
+      - {op: add, path: /metadata/namespace, value: edge-rollout}
