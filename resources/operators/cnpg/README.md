@@ -18,7 +18,7 @@ CloudNativePG (CNPG) is an operator designed to manage PostgreSQL database clust
 | File | Description |
 | :--- | :--- |
 | [operator.yaml](operator.yaml) | Full deployment of the CloudNativePG Operator (v1.25.0), including CRDs, ServiceAccounts, RBAC permissions, and manager deployment. |
-| [manifest.yaml](manifest.yaml) | The PostgreSQL cluster `pg-cluster`: 2 instances, tuned parameters, bootstrap settings, scheduling rules, and S3-based WAL archiving/backup rules. |
+| [manifest.yaml](manifest.yaml) | The PostgreSQL cluster `pg-cluster`: 1 instance (no replica), tuned parameters, bootstrap settings, scheduling rules, and S3-based WAL archiving/backup rules. |
 | [scheduled-backup.yaml](scheduled-backup.yaml) | `ScheduledBackup` `pg-cluster-daily-backup` running daily at 00:00 (UTC). |
 | [manual-backup-trigger.yaml](manual-backup-trigger.yaml) | A `Backup` resource used to perform a one-off database backup when applied. |
 | [secrets.sops.yaml](secrets.sops.yaml) | SOPS-encrypted `cnpg-backup-secret` (S3 credentials for backup destinations) plus additional database secrets. |
@@ -55,9 +55,9 @@ CloudNativePG (CNPG) is an operator designed to manage PostgreSQL database clust
 
 ## Constraints & Scheduling
 
-- **Instance Count**: `2` replicas.
+- **Instance Count**: `1` (single instance, no replica; was 2 until 2026-12-10).
 - **Node Selectors**: Restricted to nodes tagged `storage.vmd1.homelab/cnpg: "true"`.
-- **Anti-Affinity**: `podAntiAffinityType: required` — master and replica pods are never co-located on the same host.
+- **Anti-Affinity**: `podAntiAffinityType: required` — only matters if a replica is added back.
 - **Tolerations**: Tolerates ingress/control-plane/master taints for scheduling flexibility.
 - **Resources**: Request `100m` CPU / `512Mi` RAM; limit `1000m` CPU / `1Gi` RAM.
 
