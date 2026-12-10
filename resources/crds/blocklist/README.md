@@ -1,6 +1,6 @@
 # Blocklist CRD
 
-`blocklists.dns.vmd1.homelab` (`Blocklist`, short name `bl`, namespaced, `v1alpha1`, status subresource). One object is one downloadable list of domains for the edge DNS resolver ([../../edge/dns-resolver/](../../edge/dns-resolver/README.md)); the object's name is the profile name clients use in the hostname (`ads-trackers.dns.vmd1.homelab`).
+`blocklists.dns.vmd1.homelab` (`Blocklist`, short name `bl`, namespaced, `v1alpha1`, status subresource). One object is one downloadable list of domains for the edge DNS resolver (removed 2026-12-10, see git history of resources/edge/dns-resolver; nothing consumes this CRD now); the object's name is the profile name clients use in the hostname (`ads-trackers.dns.vmd1.homelab`).
 
 | Path | Description |
 | :--- | :--- |
