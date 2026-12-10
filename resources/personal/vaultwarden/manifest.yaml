@@ -21,12 +21,12 @@ spec:
         app: vaultwarden
     spec:
       automountServiceAccountToken: false
-      # uk-home only (hades-01/hades-02): the 1 GB edge nodes are CPU-starved and memory-overcommitted, and this
-      # Deployment used to tolerate every taint, so it landed on them. The tolerations stay because hades-01 is tainted.
+      # uk-home only (hades-01/hades-02): the 1 GB edge nodes are CPU-starved and memory-overcommitted. This Deployment
+      # used to tolerate every taint (operator: Exists), which let it land on them and, worse, on a NotReady node
+      # (the node.kubernetes.io/unreachable taint is tolerated too), leaving pods Pending on a dead node. No tolerations:
+      # hades-01 and hades-02 carry no taint of their own.
       nodeSelector:
         topology.kubernetes.io/zone: uk-home
-      tolerations:
-        - operator: Exists
       affinity:
         podAntiAffinity:
           # Preferred, not required: both uk-home nodes share one region, and a required rule would leave the second
