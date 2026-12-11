@@ -168,8 +168,9 @@ spec:
               app: redis-haproxy
           matchLabelKeys:
             - pod-template-hash
-      tolerations:
-        - operator: Exists
+      # No blanket toleration: operator: Exists also tolerates node.kubernetes.io/unreachable, which bound a replica to a
+      # NotReady hades-02 and left redis-haproxy at 1/2 (failing the operators health check). The redis-server nodes
+      # (hades-01/hades-02) carry no taint of their own.
       containers:
         - name: haproxy
           image: haproxy:2.8-alpine@sha256:094401c230b9bf01a6a4dc96e455795e261483f3bd2f42f19d0e6f259bd43837
