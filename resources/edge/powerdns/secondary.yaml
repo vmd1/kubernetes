@@ -1,5 +1,4 @@
-# The PowerDNS secondaries: one pod per ingress node that carries dns.vmd1.homelab/mode=secondary (the legacy `powerdns`
-# DaemonSet in manifest.yaml runs everywhere else, so a node moves over by getting the label, one at a time).
+# The PowerDNS secondaries: one pod per ingress node that carries dns.vmd1.homelab/mode=secondary.
 #
 # Serves every zone by pulling it from the primary (powerdns-primary Service, see primary/) with the bind backend. The
 # primary is a ClusterIP Service, so there is no NOTIFY path (its NOTIFYs would come from a pod address that is not the
@@ -29,7 +28,7 @@ spec:
       tolerations:
         - operator: Exists
       initContainers:
-        # Same wait as the legacy DaemonSet: the geoip-updater DaemonSet keeps /var/lib/geoip fresh; fall back to the
+        # The geoip-updater DaemonSet keeps /var/lib/geoip fresh; fall back to the
         # old per-node cache if MaxMind is unreachable.
         - name: wait-geoip-db
           image: ghcr.io/maxmind/geoipupdate:v8.0.0@sha256:51e70dd6f16cd3e4d845ac02d09940b10772a75b9d741427d235a78570923c1d

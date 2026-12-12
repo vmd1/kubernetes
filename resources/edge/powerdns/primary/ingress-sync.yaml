@@ -1,7 +1,5 @@
-# Writes the ingress.vmd1.homelab zone to the primary from the nodes' labels (see loader/ingress_sync.py). It replaces the
-# geoip-zones.yaml ConfigMap the old powerdns-operator keeps for the legacy DaemonSet; once every ingress node runs the
-# secondary, that operator can be deleted. Stock python image, script from the loader ConfigMap: no image to build.
-# Reuses the operator's ServiceAccount (it already may list nodes).
+# Writes the ingress.vmd1.homelab zone to the primary from the nodes' labels (see loader/ingress_sync.py). Stock python
+# image, script from the loader ConfigMap: no image to build. The ServiceAccount is in rbac.yaml.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

@@ -2,10 +2,8 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
-  - manifest.yaml
   - secondary.yaml
   - lan-dns.yaml
-  - operator.yaml
   - secrets.sops.yaml
   - primary
 
@@ -15,13 +13,7 @@ configMapGenerator:
   - name: powerdns-shadow-zones
     namespace: powerdns
     files:
-      - shadow-zones/named.conf
       - shadow-zones/named.secondary.conf
-      - shadow-zones/vmd1.homelab.zone
-      - shadow-zones/vmd1.homelab.zone
-      - shadow-zones/vmd1.homelab.zone
-      - shadow-zones/vmd1.homelab.zone
-      - shadow-zones/ts.ingress.vmd1.homelab.zone
       - shadow-zones/vmd1.homelab.rrsets.json
       - shadow-zones/vmd1.homelab.rrsets.json
       - shadow-zones/vmd1.homelab.rrsets.json

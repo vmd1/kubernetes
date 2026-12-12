@@ -1,0 +1,30 @@
+# ServiceAccount of the ingress-sync and tsint-sync controllers. It keeps the name of the powerdns-operator it
+# originally belonged to (since removed), so the live objects stay as they are. Read access to nodes only; tsint-sync
+# adds Services in tsint-sync.yaml.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: powerdns-operator
+  namespace: powerdns
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: powerdns-operator-node-watcher
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: powerdns-operator-node-watcher-binding
+subjects:
+  - kind: ServiceAccount
+    name: powerdns-operator
+    namespace: powerdns
+roleRef:
+  kind: ClusterRole
+  name: powerdns-operator-node-watcher
+  apiGroup: rbac.authorization.k8s.io

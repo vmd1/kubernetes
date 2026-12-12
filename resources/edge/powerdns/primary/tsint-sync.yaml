@@ -2,7 +2,7 @@
 # Tailscale-class Service as <name>.srv, every device and Tailscale Service from the tailnet inventory (ConfigMap
 # tailnet-inventory, published by vpn/tailscale/tailnet-inventory.yaml from the Tailscale API), plus the few static
 # extras from dns/shadow/config.json (tsInt). This pod holds no Tailscale credential: it reads the Kubernetes API and
-# that ConfigMap. Reuses the operator's ServiceAccount (it may list nodes) and adds read access to Services below.
+# that ConfigMap. Uses the ServiceAccount in rbac.yaml (it may list nodes) and adds read access to Services below.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:

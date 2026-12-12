@@ -16,7 +16,7 @@
 # so DoH clients reach the ingress directly; without this exemption every DoH request from outside Cloudflare/the tailnet got
 # the 404 page. The dns-doh IngressRoute only serves /dns-query (rate-limited); every other path on these hosts is still a 404.
 #
-# Exempt: /health. PowerDNS (edge/powerdns, geoip-zones LUA records) probes https://vmd1.homelab/health
+# Exempt: /health. PowerDNS (edge/powerdns, LUA records) probes https://vmd1.homelab/health
 # on every ingress IP with ifurlup() from the nodes' own public addresses; blocking it marks every origin down.
 #
 # Allowed peers: Cloudflare's published ranges (https://www.cloudflare.com/ips/, same list as the entrypoints'

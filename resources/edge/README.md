@@ -17,7 +17,7 @@ Traefik is not here: Flux applies only its `HelmChart` (in [../operators/traefik
 | [geoip-updater/](geoip-updater/README.md) | Keeps the GeoLite2 databases in `/var/lib/geoip` fresh on every node. |
 | [monitoring-agents/](monitoring-agents/README.md) | `node-exporter` and `promtail` DaemonSets (the rest of monitoring is in [../observability/monitoring/](../observability/monitoring/README.md)). |
 | [podflow/](podflow/README.md) | Per-pod network flow agent DaemonSet. |
-| [powerdns/](powerdns/README.md) | GeoIP DNS DaemonSet on the ingress nodes and the powerdns-operator. |
+| [powerdns/](powerdns/README.md) | Authoritative DNS: a hidden primary in uk-home and secondaries on the ingress nodes. |
 
 ## Related
 
