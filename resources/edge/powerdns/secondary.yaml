@@ -12,6 +12,8 @@ metadata:
   labels:
     app: powerdns-secondary
 spec:
+  # 5.0.10 writes parentheses in transferred LUA records as \040/\041, which then fail to run (SERVFAIL). Keep 5.0.8
+  # until a release is verified against that (renovate.json holds it back).
   selector:
     matchLabels:
       app: powerdns-secondary
@@ -64,7 +66,7 @@ spec:
         # pod's environment (hostNetwork pods get the service variables too), so it is filled in here and git never
         # names an address.
         - name: render-conf
-          image: dl010/powerdns-auth:5.0.10@sha256:ec67e54f5137b5df08483107f2880db562383a3ff109a199ee0e55f798ea7f3a
+          image: dl010/powerdns-auth:5.0.8@sha256:3425187666cbf44537cc9b799f6cd9b76319d479470015d9dab56e278120f140
           command:
             - sh
             - -c
@@ -82,7 +84,7 @@ spec:
             limits: {cpu: 50m, memory: 32Mi}
       containers:
         - name: pdns
-          image: dl010/powerdns-auth:5.0.10@sha256:ec67e54f5137b5df08483107f2880db562383a3ff109a199ee0e55f798ea7f3a
+          image: dl010/powerdns-auth:5.0.8@sha256:3425187666cbf44537cc9b799f6cd9b76319d479470015d9dab56e278120f140
           securityContext:
             runAsUser: 0
             runAsGroup: 0
@@ -120,7 +122,7 @@ spec:
             limits: {cpu: 200m, memory: 256Mi}
         # A zone added to or removed from the config: re-render named.conf and have pdns rediscover the zone list.
         - name: config-watcher
-          image: dl010/powerdns-auth:5.0.10@sha256:ec67e54f5137b5df08483107f2880db562383a3ff109a199ee0e55f798ea7f3a
+          image: dl010/powerdns-auth:5.0.8@sha256:3425187666cbf44537cc9b799f6cd9b76319d479470015d9dab56e278120f140
           securityContext:
             runAsUser: 0
             runAsGroup: 0
