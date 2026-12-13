@@ -1,8 +1,8 @@
 # edge-rollout
 
-Every Tuesday at 10:00 (Europe/London) this CronJob runs `nodectl --yes rollout --parallel 2`: it updates the nodes
+Every night at 04:00 (Europe/London) this CronJob runs `nodectl --yes rollout --parallel 2`: it updates the nodes
 running the edge-node image to the newest `stable-amd64` build, two at a time with cordon and drain, and stops if a
-batch fails its health check. A failed run leaves the affected node cordoned.
+batch fails its health check. Nodes already on the newest build are skipped. A failed run leaves the affected node cordoned.
 
 It ships suspended. To enable it:
 

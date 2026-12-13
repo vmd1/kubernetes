@@ -1,4 +1,4 @@
-# Weekly rollout of the edge-node image (docs: README.md here).
+# Nightly rollout of the edge-node image (docs: README.md here).
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -40,7 +40,7 @@ metadata:
   name: edge-rollout
   namespace: edge-rollout
 spec:
-  schedule: "0 10 * * 2"
+  schedule: "0 4 * * *"
   timeZone: Europe/London
   suspend: true   # until the auth key exists and a dry run has passed (README.md)
   concurrencyPolicy: Forbid
