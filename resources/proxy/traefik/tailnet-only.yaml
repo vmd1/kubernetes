@@ -54,3 +54,32 @@ spec:
     middlewares:
       - name: tailnet-only-page
       - name: tailnet-allowlist
+---
+# `tailnet-or-lan`: same as `tailnet-only`, plus the uk-home LAN (XXX.XXX.XXX.XXX/16, the router's `lan` network). For
+# services that devices without Tailscale (TVs, Chromecasts, phones on home WiFi) must reach at home. A LAN client's
+# source address is preserved because the uk-home LoadBalancer (XXX.XXX.XXX.XXX) uses externalTrafficPolicy: Local, so
+# the peer Traefik sees is the client's real 192.168.x.x address. The guest VLAN (XXX.XXX.XXX.XXX/24) is NOT included.
+# Remote clients still need Tailscale. Attach as `{name: tailnet-or-lan, namespace: traefik}`.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: tailnet-or-lan-allowlist
+  namespace: traefik
+spec:
+  ipAllowList:
+    sourceRange:
+      - XXX.XXX.XXX.XXX/10
+      - fd7a:115c:a1e0::/48
+      - XXX.XXX.XXX.XXX/16
+    rejectStatusCode: 418
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: tailnet-or-lan
+  namespace: traefik
+spec:
+  chain:
+    middlewares:
+      - name: tailnet-only-page
+      - name: tailnet-or-lan-allowlist
