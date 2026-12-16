@@ -1,5 +1,5 @@
 # The uk-home router's own admin UI (network/uk-home/router/ in this repo; source of truth and
-# history live there -- vmd1/router-console is just a mirror the edge platform builds from).
+# history live there -- vmd1-lab/router-console is just a mirror the edge platform builds from).
 # Gated behind Authelia end to end and tailnet-only since it's a live admin tool for the house router, not
 # public content (see network/uk-home/router/README.md).
 apiVersion: edge.vmd1.homelab/v1alpha1
