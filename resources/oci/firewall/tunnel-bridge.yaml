@@ -1,4 +1,4 @@
-# Direct WireGuard endpoints of the tunnel lab bridges (projects/tunnel-gateway, tunnel-bridge/): one NodePort per bridge slot,
+# Direct WireGuard endpoints of the tunnel lab bridges (projects/tunnel-gateway, https://github.com/vmd1-lab/tunnel-gateway bridge/): one NodePort per bridge slot,
 # BRIDGE_PORT_BASE (31820) + slot, BRIDGE_SLOTS (16) of them. Keep this list in step with the controller's BRIDGE_PORT_BASE/BRIDGE_SLOTS.
 apiVersion: network.vmd1.homelab/v1alpha1
 kind: FirewallRule

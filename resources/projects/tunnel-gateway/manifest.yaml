@@ -6,7 +6,7 @@
 # other replica within a few probe intervals.
 #
 # wstunnel reloads its restrictions file when it is written, but not when a Secret volume is updated (a symlink swap).
-# So the Secret is mounted at /src and `sync.py` (an init container, then a sidecar) copies it in place onto the emptyDir
+# So the Secret is mounted at /src and `sync.py` (in the controller image; an init container, then a sidecar) copies it in place onto the emptyDir
 # at /etc/wstunnel, which wstunnel watches. Adding or revoking an agent needs no restart; it takes effect within the
 # kubelet's Secret refresh (~1-2 minutes) plus the sidecar's 5 s.
 apiVersion: apps/v1
@@ -48,7 +48,7 @@ spec:
         fsGroup: 65532
       initContainers:
         - name: restrictions-init
-          image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          image: ghcr.io/vmd1-lab/tunnel-controller:latest@sha256:c8ea1baa6458ae925f3cfc6dbfe9b14aa6b7a42cb096b58cffb1d9d09c69e2bb
           command: [python3, -u, /code/sync.py, --once]
           env:
             - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
@@ -62,7 +62,6 @@ spec:
             requests: {cpu: 5m, memory: 16Mi}
             limits: {cpu: 100m, memory: 64Mi}
           volumeMounts:
-            - {name: code, mountPath: /code, readOnly: true}
             - {name: src, mountPath: /src, readOnly: true}
             - {name: live, mountPath: /live}
       containers:
@@ -109,7 +108,7 @@ spec:
               mountPath: /etc/wstunnel
               readOnly: true
         - name: restrictions-sync
-          image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          image: ghcr.io/vmd1-lab/tunnel-controller:latest@sha256:c8ea1baa6458ae925f3cfc6dbfe9b14aa6b7a42cb096b58cffb1d9d09c69e2bb
           command: [python3, -u, /code/sync.py]
           env:
             - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
@@ -123,13 +122,9 @@ spec:
             requests: {cpu: 5m, memory: 16Mi}
             limits: {cpu: 100m, memory: 64Mi}
           volumeMounts:
-            - {name: code, mountPath: /code, readOnly: true}
             - {name: src, mountPath: /src, readOnly: true}
             - {name: live, mountPath: /live}
       volumes:
-        - name: code
-          configMap:
-            name: tunnel-gateway-code
         # Rendered by the controller; optional so a brand-new namespace starts (sync.py then writes deny-all).
         - name: src
           secret:

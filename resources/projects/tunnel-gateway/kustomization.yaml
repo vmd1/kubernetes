@@ -8,15 +8,6 @@ resources:
   - ingressroute.yaml
   - manifest.yaml
 
-# Code for the controller and the restrictions sync (stock python image, nothing to build).
-configMapGenerator:
-  - name: tunnel-gateway-code
-    namespace: tunnel-gateway
-    files:
-      - controller.py=controller/controller.py
-      - sync.py=controller/sync.py
-      - provision.template.sh=controller/provision.template.sh
-
 components:
   - ../../policies/components/netpol-baseline
   # The privileged pathway dials homelab LAN/cluster targets and the unprivileged one Tailscale's hosts: wstunnel's

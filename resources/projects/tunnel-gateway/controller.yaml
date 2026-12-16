@@ -1,6 +1,6 @@
-# The TunnelAgent controller (controller/controller.py): issues each agent's credentials into Secret agent-<name> and renders
-# the gateway's wstunnel restrictions into Secret tunnel-gateway-restrictions. Code is a ConfigMap on a pinned stock image
-# (no image to build), stdlib only, same pattern as the Blocklist controller in edge/dns-resolver.
+# The TunnelAgent controller (controller.py): issues each agent's credentials into Secret agent-<name> and renders
+# the gateway's wstunnel restrictions into Secret tunnel-gateway-restrictions. The code is in
+# https://github.com/vmd1-lab/tunnel-gateway (controller/, stdlib only), which builds its image.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -76,7 +76,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: controller
-          image: python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          image: ghcr.io/vmd1-lab/tunnel-controller:latest@sha256:c8ea1baa6458ae925f3cfc6dbfe9b14aa6b7a42cb096b58cffb1d9d09c69e2bb
           command: [python3, -u, /code/controller.py]
           ports:
             - {name: enroll, containerPort: 8080}
@@ -93,7 +93,7 @@ spec:
             # (TS_AUTHKEY, CANARY) are in Secret tunnel-enroll-common, created by hand (kubectl), never committed.
             - {name: ENROLL_PORT, value: "8080"}
             - {name: BRIDGE_NAMESPACE, value: "tunnel-bridge"}
-            - {name: BRIDGE_IMAGE, value: "ghcr.io/vmd1-lab/tunnel-bridge:latest"}
+            - {name: BRIDGE_IMAGE, value: "ghcr.io/vmd1-lab/tunnel-bridge:latest@sha256:e98dfb6f37a0f17783de9777eda1546a0fd23366bca37c61a4ebc3870379cce8"}
             - {name: BRIDGE_PORT_BASE, value: "31820"}
             - {name: BRIDGE_SLOTS, value: "16"}
             # vmd1.homelab resolves to the uk-home WAN IP (dns/domains/vmd1.homelab.js) and the router forwards UDP 31820-31835 to a lab node, so direct UDP
@@ -117,11 +117,8 @@ spec:
             requests: {cpu: 10m, memory: 32Mi}
             limits: {cpu: 200m, memory: 128Mi}
           volumeMounts:
-            - {name: code, mountPath: /code, readOnly: true}
             - {name: tmp, mountPath: /tmp}
       volumes:
-        - name: code
-          configMap: {name: tunnel-gateway-code}
         - name: tmp
           emptyDir: {sizeLimit: 8Mi}
 ---
