@@ -6,7 +6,7 @@ Defines `edgesites.edge.vmd1.homelab` (`EdgeSite`, `edge.vmd1.homelab/v1alpha1`)
 
 | File | Description |
 | :--- | :--- |
-| [crd.yaml](crd.yaml) | The CustomResourceDefinition (namespaced, status subresource, printer columns). This is the single source of the CRD; nothing under `edge-services/` duplicates it. |
+| [crd.yaml](crd.yaml) | The CustomResourceDefinition (namespaced, status subresource, printer columns). This is the single source of the CRD; nothing in [vmd1-lab/edge-operator](https://github.com/vmd1-lab/edge-operator) duplicates it. |
 
 ## Design Decisions
 

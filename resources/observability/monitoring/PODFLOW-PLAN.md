@@ -134,7 +134,7 @@ aggregate. Both the 60s window and the 1KB threshold are settings.
   filesystem, `RuntimeDefault` seccomp. Init container: privileged, only to set the two sysctls.
 - ServiceAccount: get/list/watch on pods, services, nodes.
 - Resources: request 20m/24Mi, limit 200m/64Mi, `GOMEMLIMIT=48MiB`. Hard caps on flow table and DNS cache.
-- Image `ghcr.io/vmd1-lab/podflow`, source in `controllers/podflow/`, pinned by digest in the manifest.
+- Image `ghcr.io/vmd1-lab/podflow`, source in [vmd1-lab/podflow](https://github.com/vmd1-lab/podflow), pinned by digest in the manifest.
 
 ## Storage and retention budget (Loki + Prometheus <= 70Gi, retention <= 30d)
 
@@ -278,7 +278,7 @@ classification proves too coarse.
 
 ## Implementation notes (2026-10-23)
 
-What was built (source: `controllers/podflow/`, deployment: `edge/podflow/podflow.yaml`), and where it differs from the
+What was built (source: [vmd1-lab/podflow](https://github.com/vmd1-lab/podflow), originally `controllers/podflow/`, deployment: `edge/podflow/podflow.yaml`), and where it differs from the
 plan above:
 
 - **Go, as planned.** A `scratch` image (about 7MB binary), standard library plus `golang.org/x/sys` and

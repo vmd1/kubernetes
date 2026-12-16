@@ -34,7 +34,7 @@ spec:
         - name: edge
           # Fixed runtime image. Site content is synced at runtime by the edge-agent from the in-cluster
           # registry (driven by ConfigMap/edge-manifest), so updating a site never pulls an image or restarts pods.
-          image: ghcr.io/vmd1-lab/edge-runtime:latest@sha256:568070514e707456b882faf33d518b819d736a35692d0930b151eb87f0ce8826
+          image: ghcr.io/vmd1-lab/edge-runtime:latest@sha256:3505a970f5ab80cc121af03c7afbea6c21afbc51a519282dec94a9209a8c631a
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80

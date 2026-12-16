@@ -1,4 +1,4 @@
-# podflow: per-pod network flow agent (source: controllers/podflow, plan: PODFLOW-PLAN.md). One pod per node in
+# podflow: per-pod network flow agent (source: github.com/vmd1-lab/podflow, plan: PODFLOW-PLAN.md). One pod per node in
 # the host network namespace reads conntrack and exports per-pod Prometheus metrics (scraped through the
 # prometheus.io annotations by the kubernetes-pods job) and JSON flow lines on stdout (shipped to Loki by promtail).
 apiVersion: v1
@@ -70,7 +70,7 @@ spec:
       initContainers:
         # conntrack carries no byte counts or start times unless these two sysctls are on (they are off by default)
         - name: enable-accounting
-          image: ghcr.io/vmd1-lab/podflow:latest@sha256:be70c97c0bed32d0c30186ce88635a35d2f1100813a39164cec6775bce3a8858
+          image: ghcr.io/vmd1-lab/podflow:latest@sha256:db8588ed5fcfef73ccc765042d62a2d25002e608c8508694d5a5c907402cfe16
           args: ["-init"]
           securityContext:
             privileged: true
@@ -84,7 +84,7 @@ spec:
               memory: 24Mi
       containers:
         - name: podflow
-          image: ghcr.io/vmd1-lab/podflow:latest@sha256:be70c97c0bed32d0c30186ce88635a35d2f1100813a39164cec6775bce3a8858
+          image: ghcr.io/vmd1-lab/podflow:latest@sha256:db8588ed5fcfef73ccc765042d62a2d25002e608c8508694d5a5c907402cfe16
           env:
             - name: NODE_NAME
               valueFrom:
