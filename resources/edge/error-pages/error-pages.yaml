@@ -1,4 +1,4 @@
-# Branded error pages for the whole edge (source: https://github.com/vmd1/error-pages, generated static HTML).
+# Branded error pages for the whole edge (source: https://github.com/vmd1-lab/error-pages, generated static HTML).
 #
 # - DaemonSet error-pages: one nginx per node (all nodes, like Traefik) serving the pages. An init container
 #   downloads the pinned commit's tarball into an emptyDir, so the pod needs no registry/git and the content is
@@ -116,7 +116,7 @@ spec:
             - sh
             - -ec
             - |
-              wget -qO- "https://github.com/vmd1/error-pages/archive/${ERROR_PAGES_REF}.tar.gz" \
+              wget -qO- "https://github.com/vmd1-lab/error-pages/archive/${ERROR_PAGES_REF}.tar.gz" \
                 | tar -xz -C /srv/pages --strip-components=1
               test -s /srv/pages/public/404.html && test -s /srv/pages/public/direct-ip.html
           securityContext:
