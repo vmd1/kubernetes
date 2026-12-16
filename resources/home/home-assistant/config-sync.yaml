@@ -1,4 +1,4 @@
-# Nightly one-way snapshot of /config to the private repo vmd1-lab/home-assistant (README.md).
+# Nightly one-way snapshot of /config to the public repo vmd1-lab/home-assistant (README.md).
 apiVersion: batch/v1
 kind: CronJob
 metadata:

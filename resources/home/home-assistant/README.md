@@ -61,7 +61,7 @@ Home Assistant is a home automation platform running locally in the cluster. It 
 
 ## Config sync to git
 
-`config-sync` runs at 03:30 (Europe/London) and commits to the private repo `vmd1-lab/home-assistant` when something changed. It is **one-way**: edits made in that repo are overwritten. It mounts `/config` read-only on the node Home Assistant runs on (the volume is `ReadWriteOnce`).
+`config-sync` runs at 03:30 (Europe/London) and commits to the public repo `vmd1-lab/home-assistant` when something changed. It is **one-way**: edits made in that repo are overwritten. The repo is **public**, so whatever the job commits is published without review. It mounts `/config` read-only on the node Home Assistant runs on (the volume is `ReadWriteOnce`).
 
 `config-sync/snapshot.py` copies only `configuration.yaml`, `integrations/` and the dashboards. Automations, scripts, scenes, blueprints, themes and registries are not synced. It writes nothing if an allowed file looks like it contains a secret. It is not a backup; Longhorn backs up the volume.
 
