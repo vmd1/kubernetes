@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - manifest.yaml
+  - secrets.sops.yaml
 
 patches:
   # Admission hardening (policies/admission): app label, seccomp, no privilege escalation, runAsNonRoot where the image already runs as a fixed uid

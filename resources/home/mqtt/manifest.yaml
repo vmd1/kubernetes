@@ -19,8 +19,12 @@ metadata:
   namespace: mqtt
 data:
   mosquitto.conf: |
+    # Global (both listeners): every client logs in; the users and hashes are in secrets.sops.yaml
+    allow_anonymous false
+    password_file /mosquitto/auth/passwd
+    acl_file /mosquitto/config/acl
+
     listener 1883
-    allow_anonymous true
 
     listener 9001
     protocol websockets
@@ -28,6 +32,14 @@ data:
     persistence true
     persistence_location /mosquitto/data/
     log_dest stdout
+  # The router's management agent takes commands on router/#, so only its own login may use that tree.
+  acl: |
+    user router
+    topic readwrite router/#
+
+    user homeassistant
+    topic readwrite #
+    topic deny router/#
 
 ---
 apiVersion: apps/v1
@@ -48,6 +60,9 @@ spec:
     metadata:
       labels:
         app: mosquitto
+      annotations:
+        # subPath mounts do not update in place: bump this when the config, ACL or passwords change
+        vmd1.homelab/config-revision: "2"
     spec:
       automountServiceAccountToken: false
       nodeSelector:
@@ -82,12 +97,23 @@ spec:
             - name: config-volume
               mountPath: /mosquitto/config/mosquitto.conf
               subPath: mosquitto.conf
+            - name: config-volume
+              mountPath: /mosquitto/config/acl
+              subPath: acl
+            - name: auth-volume
+              mountPath: /mosquitto/auth
+              readOnly: true
             - name: data-volume
               mountPath: /mosquitto/data
       volumes:
         - name: config-volume
           configMap:
             name: mosquitto-config
+        - name: auth-volume
+          secret:
+            secretName: mosquitto-auth
+            items:
+              - {key: passwd, path: passwd}
         - name: data-volume
           persistentVolumeClaim:
             claimName: mqtt-pvc

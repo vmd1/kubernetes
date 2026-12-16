@@ -7,7 +7,7 @@ This directory manages the High Availability (HA) Redis Cluster using [OT-CONTAI
 - **Redis Operator**: Installed via Helm chart `ot-helm/redis-operator` into namespace `redis-operator`.
 - **Master/Replica Replication**: Defined via `RedisReplication` CR (`kind: RedisReplication`, `apiVersion: redis.redis.opstreelabs.in/v1beta2`).
 - **Sentinel Monitoring**: Managed via `RedisSentinel` CR (`kind: RedisSentinel`, `apiVersion: redis.redis.opstreelabs.in/v1beta2`).
-- **Load Balancer**: HAProxy deployment exposing `redis-master-lb` (LoadBalancer on `XXX.XXX.XXX.XXX:6379` via Kube-VIP) pointing to the active master node via `redis-headless.redis.svc.cluster.local`.
+- **No LAN exposure**: Redis has no password, so there is no `LoadBalancer` (`redis-master-lb` on `XXX.XXX.XXX.XXX` was removed 2026-12-16). Clients are in-cluster and use `redis-master.redis.svc.cluster.local`. The `redis-haproxy` Deployment that fronted the LoadBalancer is still there, with no Service.
 - **Metrics**: `redisExporter` sidecars enabled on `RedisReplication` and `RedisSentinel` CRs scraping metrics per pod for Prometheus.
 
 ## File Manifest

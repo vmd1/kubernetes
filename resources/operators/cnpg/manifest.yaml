@@ -25,17 +25,6 @@ spec:
         login: true
         passwordSecret:
           name: pdns-db-credentials
-    services:
-      additional:
-        - selectorType: rw
-          serviceTemplate:
-            metadata:
-              name: pg-cluster-rw-lb
-              annotations:
-                kube-vip.io/loadbalancerIPs: "XXX.XXX.XXX.XXX"
-            spec:
-              type: LoadBalancer
-              loadBalancerClass: kube-vip.io/kube-vip-class
 
   backup:
     retentionPolicy: "7d"

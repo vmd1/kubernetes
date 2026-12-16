@@ -119,26 +119,6 @@ data:
         server-template redis 10 redis-headless.redis.svc.cluster.local:6379 resolvers k8s resolve-prefer ipv4 check inter 2s fall 3 rise 2
 
 ---
-apiVersion: v1
-kind: Service
-metadata:
-  name: redis-master-lb
-  namespace: redis
-  labels:
-    app: redis-haproxy
-  annotations:
-    kube-vip.io/loadbalancerIPs: "XXX.XXX.XXX.XXX"
-spec:
-  type: LoadBalancer
-  loadBalancerClass: kube-vip.io/kube-vip-class
-  ports:
-    - port: 6379
-      targetPort: 6379
-      name: redis
-  selector:
-    app: redis-haproxy
-
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
