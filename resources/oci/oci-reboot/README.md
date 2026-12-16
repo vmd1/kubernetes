@@ -9,7 +9,7 @@ The OCI Reboot Controller is a Python-based custom Kubernetes controller. It mon
 
 | File | Description |
 | :--- | :--- |
-| [manifest.yaml](manifest.yaml) | Defines the `oci-controller` namespace, ServiceAccount, ClusterRole/Binding for node access, Secrets containing OCI credentials, and the deployment, which runs the image `ghcr.io/vmd1/oci-reboot-controller` (pinned by digest, built from [`controllers/oci-reboot-controller`](../../../../controllers/oci-reboot-controller); non-root, UID 65532). |
+| [manifest.yaml](manifest.yaml) | Defines the `oci-controller` namespace, ServiceAccount, ClusterRole/Binding for node access, Secrets containing OCI credentials, and the deployment, which runs the image `ghcr.io/vmd1-lab/oci-reboot-controller` (pinned by digest, built from [`controllers/oci-reboot-controller`](../../../../controllers/oci-reboot-controller); non-root, UID 65532). |
 
 ## Design Decisions
 
@@ -39,7 +39,7 @@ No persistent volume claims are used. The controller code is baked into the cont
 
 ## Configs & Credentials
 
-- **Image**: `ghcr.io/vmd1/oci-reboot-controller` (runs `controller.py`).
+- **Image**: `ghcr.io/vmd1-lab/oci-reboot-controller` (runs `controller.py`).
 - **Secrets**: `oci-credentials-<region><account-name>`
   - `OCI_USER_OCID`: OCI user ID.
   - `OCI_TENANCY_OCID`: tenancy ID.

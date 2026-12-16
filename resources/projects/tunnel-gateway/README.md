@@ -37,7 +37,7 @@ The CRD is in [`crds/tunnelagent`](../../crds/tunnelagent/README.md).
   Secret, Deployment and NodePort Service in the `tunnel-bridge` namespace ([../../../../tunnel-bridge](../../../../tunnel-bridge/README.md)); objects of agents that no longer want one are deleted. The agent's
   `agent.env` gets `WG_*`, and its **via** secret gains one more allowed tunnel: UDP to its own bridge Service on 51820, nothing else (so a leaked via secret still cannot reach another agent's bridge). Rotation
   regenerates the WireGuard keys (no grace period). A broken bridge namespace is logged and never stops credentials or restrictions. Prerequisites: the `bridge-authkey` Secret (see `bridge-rbac.yaml`), the
-  image `ghcr.io/vmd1/tunnel-bridge` and `oci/firewall/tunnel-bridge.yaml` (direct UDP).
+  image `ghcr.io/vmd1-lab/tunnel-bridge` and `oci/firewall/tunnel-bridge.yaml` (direct UDP).
 - **Ports** (20000-20999) are allocated by the controller, unique across all agents (so a failover keeps the port) and stable (kept in `status.ports`).
 - **TLS** terminates at Traefik (wildcard certificate). The hostnames are DNS-only (`dns/domains/vmd1.homelab.js`) so they work from networks that block
   Cloudflare and TLS never ends at a third party. **Port 80 is not served** (Traefik redirects it), so `ws://` cannot work here.

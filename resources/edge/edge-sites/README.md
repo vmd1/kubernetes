@@ -29,7 +29,7 @@ Deploys the CRD-driven edge serving platform: the `edge-operator`, and the state
 ## Dependencies
 
 - `edgesite` CRD ([crds/edgesite](../../crds/edgesite/README.md)); Traefik CRDs and the `edge-retry`, `static-cache-headers` (vmd1-web), `compress` (traefik) middlewares and `edge-transport` ServersTransport.
-- The `registry` and `docker-auth` apps (platform group), and images `ghcr.io/vmd1/edge-{operator,builder,runtime}` built by [`.github/workflows/edge-images.yaml`](../../../../.github/workflows/edge-images.yaml) (make the ghcr packages public).
+- The `registry` and `docker-auth` apps (platform group), and images `ghcr.io/vmd1-lab/edge-{operator,builder,runtime}` built by [`.github/workflows/edge-images.yaml`](../../../../.github/workflows/edge-images.yaml) (make the ghcr packages public).
 
 ## Services & Routers
 

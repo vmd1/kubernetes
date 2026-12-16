@@ -71,7 +71,7 @@ class Config:
         # over WireGuard. The agent reaches its bridge over direct UDP on a NodePort (BRIDGE_PORT_BASE + slot, so BRIDGE_SLOTS
         # bridges at most; oci/firewall opens the same range) or the same UDP inside the wss tunnel.
         self.bridge_ns = e.get("BRIDGE_NAMESPACE", "tunnel-bridge")
-        self.bridge_image = e.get("BRIDGE_IMAGE", "ghcr.io/vmd1/tunnel-bridge:latest")
+        self.bridge_image = e.get("BRIDGE_IMAGE", "ghcr.io/vmd1-lab/tunnel-bridge:latest")
         self.bridge_slots = int(e.get("BRIDGE_SLOTS", "16"))
         self.bridge_port_base = int(e.get("BRIDGE_PORT_BASE", "31820"))
         self.bridge_wg_port = 51820
@@ -876,7 +876,7 @@ def render_setup(kube, ns, cfg, token, host=None, now=None):
     urls = " ".join("https://" + urllib.parse.urlparse(u).hostname for u in cfg.via_url.split(",") if u.strip())
     vals = {"TS_HOSTNAME": host or name, "ADMIN_USER": cdata.get("ADMIN_USER", "admin"), "SSH_PUBKEY": cdata["SSH_PUBKEY"],
             "ENROLL_NAME": name, "ENROLL_TOKEN": token, "ENROLL_URLS": urls,
-            "AGENT_IMAGE": cdata.get("AGENT_IMAGE", "ghcr.io/vmd1/tunnel-agent:latest"),
+            "AGENT_IMAGE": cdata.get("AGENT_IMAGE", "ghcr.io/vmd1-lab/tunnel-agent:latest"),
             "REGISTRY_HOST": cdata.get("REGISTRY_HOST", "registry.vmd1.homelab"),
             "REGISTRY_IMAGE": cdata.get("REGISTRY_IMAGE", "registry.vmd1.homelab/tunnel-agent:latest"),
             "REGISTRY_USER": cdata.get("REGISTRY_USER", ""), "REGISTRY_PASSWORD": cdata.get("REGISTRY_PASSWORD", "")}

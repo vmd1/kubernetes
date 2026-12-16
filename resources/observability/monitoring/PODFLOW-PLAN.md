@@ -134,7 +134,7 @@ aggregate. Both the 60s window and the 1KB threshold are settings.
   filesystem, `RuntimeDefault` seccomp. Init container: privileged, only to set the two sysctls.
 - ServiceAccount: get/list/watch on pods, services, nodes.
 - Resources: request 20m/24Mi, limit 200m/64Mi, `GOMEMLIMIT=48MiB`. Hard caps on flow table and DNS cache.
-- Image `ghcr.io/vmd1/podflow`, source in `controllers/podflow/`, pinned by digest in the manifest.
+- Image `ghcr.io/vmd1-lab/podflow`, source in `controllers/podflow/`, pinned by digest in the manifest.
 
 ## Storage and retention budget (Loki + Prometheus <= 70Gi, retention <= 30d)
 

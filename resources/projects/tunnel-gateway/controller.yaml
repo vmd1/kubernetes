@@ -93,7 +93,7 @@ spec:
             # (TS_AUTHKEY, CANARY) are in Secret tunnel-enroll-common, created by hand (kubectl), never committed.
             - {name: ENROLL_PORT, value: "8080"}
             - {name: BRIDGE_NAMESPACE, value: "tunnel-bridge"}
-            - {name: BRIDGE_IMAGE, value: "ghcr.io/vmd1/tunnel-bridge:latest"}
+            - {name: BRIDGE_IMAGE, value: "ghcr.io/vmd1-lab/tunnel-bridge:latest"}
             - {name: BRIDGE_PORT_BASE, value: "31820"}
             - {name: BRIDGE_SLOTS, value: "16"}
             # vmd1.homelab resolves to the uk-home WAN IP (dns/domains/vmd1.homelab.js) and the router forwards UDP 31820-31835 to a lab node, so direct UDP
