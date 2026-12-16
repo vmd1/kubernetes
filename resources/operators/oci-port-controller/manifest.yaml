@@ -52,7 +52,7 @@ spec:
       serviceAccountName: oci-port-controller
       containers:
         - name: controller
-          image: ghcr.io/vmd1-lab/oci-port-controller:latest@sha256:a7da762f4eb52e04ed92e23165a0360baa0c5c6dff748c289556d8dfc04d8f19
+          image: ghcr.io/vmd1-lab/oci-port-controller:latest@sha256:ba6c551bb7b416fcc6b3450c6de7ed6bab2d4341fd692af6ec0c4bfe6602aa2c
           imagePullPolicy: IfNotPresent
           env:
             - name: PYTHONUNBUFFERED

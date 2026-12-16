@@ -74,7 +74,7 @@ spec:
       serviceAccountName: oci-reboot-controller
       containers:
         - name: controller
-          image: ghcr.io/vmd1-lab/oci-reboot-controller:latest@sha256:09fa9f4767666c6e3352c07b8dffe867ea31ce01a8b8174e9751c1d55763bfe6
+          image: ghcr.io/vmd1-lab/oci-reboot-controller:latest@sha256:648731d6caf8ac92596c1b13718bc33ef5dce0fc7f38296c8a3b242e6cbb9d9b
           imagePullPolicy: IfNotPresent
           env:
             - name: MALLOC_TRIM_THRESHOLD_
