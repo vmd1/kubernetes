@@ -29,6 +29,8 @@ spec:
               value: ghcr.io/vmd1-lab/edge-builder:latest@sha256:522c873ea7e8d5bedfc381457a1f527bc52a8ecc932860da4b36d04d8cb0793f
             - name: RUNTIME_IMAGE
               value: ghcr.io/vmd1-lab/edge-runtime:latest@sha256:568070514e707456b882faf33d518b819d736a35692d0930b151eb87f0ce8826
+            - name: EDGE_AUTH_DOMAINS
+              value: "vmd1.homelab,vmd1.homelab,vmd1.homelab,vmd1.homelab"
             # The one registry for builds (Kaniko, fast path) and for the edge pods' pulls (token auth).
             - name: REGISTRY_HOST
               value: registry.vmd1.homelab
