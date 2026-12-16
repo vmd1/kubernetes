@@ -9,7 +9,7 @@ metadata:
   namespace: vmd1-web
 spec:
   domain: router.vmd1.homelab
-  repo: https://github.com/vmd1/router-console
+  repo: https://github.com/vmd1-lab/router-console
   branch: main
   auth: {}
   # reachable only over Tailscale (the operator puts the tailnet-only middleware first); the Authelia login stays behind it
