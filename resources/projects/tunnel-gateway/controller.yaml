@@ -76,7 +76,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: controller
-          image: ghcr.io/vmd1-lab/tunnel-controller:latest@sha256:c8ea1baa6458ae925f3cfc6dbfe9b14aa6b7a42cb096b58cffb1d9d09c69e2bb
+          image: ghcr.io/vmd1-lab/tunnel-controller:latest@sha256:68fcbad0152835ca40d0e359ef84ae380a5548500579c3dc7423a88834d6c0cb
           command: [python3, -u, /code/controller.py]
           ports:
             - {name: enroll, containerPort: 8080}
@@ -85,6 +85,9 @@ spec:
             # Gateway replicas and their hostnames, each under three domains for failover (DNS: dns/domains/*.js, ingressroute.yaml).
             # Must match manifest.yaml replicas.
             - {name: GATEWAYS, value: "2"}
+            # Fallback registry written into agent setup scripts.
+            - {name: REGISTRY_HOST, value: "registry.vmd1.homelab"}
+            - {name: REGISTRY_IMAGE, value: "registry.vmd1.homelab/tunnel-agent:latest"}
             - {name: GATEWAY_HOST, value: "coordination-{i}.vmd1.homelab,coordination-{i}.vmd1.homelab,coordination-{i}.vmd1.homelab"}
             - {name: VIA_URL, value: "wss://coordination.vmd1.homelab,wss://coordination.vmd1.homelab,wss://coordination.vmd1.homelab"}
             # Lab bridges (spec.bridge): pods in tunnel-bridge, direct UDP on NodePort BRIDGE_PORT_BASE + slot (oci/firewall/tunnel-bridge.yaml

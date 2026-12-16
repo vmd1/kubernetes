@@ -48,7 +48,7 @@ spec:
         fsGroup: 65532
       initContainers:
         - name: restrictions-init
-          image: ghcr.io/vmd1-lab/tunnel-controller:latest@sha256:c8ea1baa6458ae925f3cfc6dbfe9b14aa6b7a42cb096b58cffb1d9d09c69e2bb
+          image: ghcr.io/vmd1-lab/tunnel-controller:latest@sha256:68fcbad0152835ca40d0e359ef84ae380a5548500579c3dc7423a88834d6c0cb
           command: [python3, -u, /code/sync.py, --once]
           env:
             - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
@@ -108,7 +108,7 @@ spec:
               mountPath: /etc/wstunnel
               readOnly: true
         - name: restrictions-sync
-          image: ghcr.io/vmd1-lab/tunnel-controller:latest@sha256:c8ea1baa6458ae925f3cfc6dbfe9b14aa6b7a42cb096b58cffb1d9d09c69e2bb
+          image: ghcr.io/vmd1-lab/tunnel-controller:latest@sha256:68fcbad0152835ca40d0e359ef84ae380a5548500579c3dc7423a88834d6c0cb
           command: [python3, -u, /code/sync.py]
           env:
             - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
