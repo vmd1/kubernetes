@@ -95,7 +95,7 @@ spec:
                 - {name: tmp, mountPath: /tmp}
           containers:
             - name: rollout
-              image: ghcr.io/vmd1/edge-rollout:latest@sha256:78bae151eec47f7a5feff6f756feeb7e52847962393249b0968158a6144a8151
+              image: ghcr.io/vmd1-lab/edge-rollout:latest@sha256:f3d3da2ed6919a914d480416f754a22af915b51b14b7f0781f7db4d4d3297937
               args: [--yes, rollout, --parallel, "2"]
               env:
                 - {name: HTTPS_PROXY, value: "http://localhost:1055"}
