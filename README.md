@@ -1,6 +1,6 @@
 # Kubernetes Configurations (`kubernetes/`)
 
-> **Note:** The legacy Docker deployment lives at [vmd1/lab-compose](https://github.com/vmd1/lab-compose).
+> **Note:** The legacy Docker deployment lives at [vmd1-lab/lab-compose](https://github.com/vmd1-lab/lab-compose).
 
 This directory contains all the Kubernetes manifests, FluxCD GitOps definitions, and cluster operation scripts for the homelab cluster.
 
