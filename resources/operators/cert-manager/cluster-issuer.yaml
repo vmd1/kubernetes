@@ -6,6 +6,8 @@ spec:
   acme:
     server: https://acme-v02.api.letsencrypt.org/directory
     email: me@vmd1.homelab
+    # Let's Encrypt's 45-day profile (the default, classic, is 90)
+    profile: tlsserver
     privateKeySecretRef:
       name: letsencrypt-cloudflare-key
     solvers:
