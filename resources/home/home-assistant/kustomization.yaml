@@ -4,6 +4,16 @@ kind: Kustomization
 resources:
   - ingressroute.yaml
   - manifest.yaml
+  - config-sync.yaml
+  - config-sync-secret.sops.yaml
+
+configMapGenerator:
+  - name: config-sync-scripts
+    namespace: home-assistant
+    files:
+      - config-sync/sync.sh
+      - config-sync/snapshot.py
+      - config-sync/known_hosts
 
 patches:
   # Admission hardening (policies/admission): app label, seccomp, no privilege escalation, runAsNonRoot where the image already runs as a fixed uid

@@ -9,6 +9,10 @@ Home Assistant is a home automation platform running locally in the cluster. It 
 | [manifest.yaml](manifest.yaml) | Defines the namespace, deployment running `home-assistant` (with a `filebrowser` sidecar container), PVC, services, and two Traefik `IngressRoute` records. |
 | [migrate.ps1](migrate.ps1) | A PowerShell migration script that waits for the seed pod, copies local configuration data via `kubectl cp` into the cluster PVC, and then scales up the Home Assistant deployment. |
 
+| [config-sync.yaml](config-sync.yaml) | Nightly CronJob that snapshots the non-secret config to git (see [Config sync to git](#config-sync-to-git)). |
+| [config-sync/](config-sync/) | The sync script, the allowlisting snapshot script and GitHub's pinned host keys. |
+| [config-sync-secret.sops.yaml](config-sync-secret.sops.yaml) | SOPS-encrypted SSH deploy key with write access to `vmd1-lab/home-assistant` only. |
+
 ## Design Decisions
 
 - **Host Network Mode**: Runs with `hostNetwork: true` and `dnsPolicy: ClusterFirstWithHostNet`. This is crucial for local mDNS/SSDP smart home device auto-discovery (e.g. LIFX, Apple HomeKit, Google Cast) which relies on broadcast domains.
@@ -54,6 +58,45 @@ Home Assistant is a home automation platform running locally in the cluster. It 
 
 - Configurations are stored directly inside files on the persistent volume `/config` (e.g., `configuration.yaml`).
 - Configured with Timezone `TZ: Europe/London`.
+
+## Config sync to git
+
+`config-sync` runs at 03:30 (Europe/London) and commits to the private repo `vmd1-lab/home-assistant` when something changed. It is **one-way**: edits made in that repo are overwritten. It mounts `/config` read-only on the node Home Assistant runs on (the volume is `ReadWriteOnce`).
+
+`config-sync/snapshot.py` copies an explicit list: configuration, automations, scripts, scenes, `integrations/`, blueprints, themes, dashboards and the area/floor/label/category/entity registries. It leaves out secrets, `SERVICE_ACCOUNT.JSON`, `google_assistant.yaml` (holds a device PIN), auth data, config entries, keys and databases, and writes nothing if an allowed file looks like it contains a secret. It is not a backup; Longhorn backs up the volume.
+
+Run it now:
+
+```bash
+kubectl -n home-assistant create job --from=cronjob/config-sync config-sync-manual
+```
+
+## Integrations and config (on the `/config` volume, not in this repo)
+
+State after the 2026-12-15 overhaul. Everything here lives on the PVC; this repo only holds the deployment.
+
+- **In-cluster endpoints**: UniFi is reached at `unifi.unifi.svc.cluster.local:8443` and MQTT at `mosquitto.mqtt.svc.cluster.local:1883` (both are config-entry fields, so a VIP change does not break them). The old LAN addresses (`XXX.XXX.XXX.XXX`, `XXX.XXX.XXX.XXX`) are gone.
+- **Removed**: the `ntfy` integration, the `rpi_power` entry, the RoboVac State helper, and the unused automations/scripts (never fired, or not fired before 2025-11-22). Nothing else depended on them.
+- **Custom components kept**: `auth_oidc`, `browser_mod`, `dreo`, `googlefindmy`, `wiser`, `bambu_lab` (v3.0.0; the printer is added through the UI. The 3D Printer page uses our own cards built from its entities rather than the bundled `ha-bambulab-cards`) (v4.1.2; the 3.x line breaks on current HA because of the removed `via_device` parameter and the `LovelaceData` change, so keep it on 4.x; Wiser hub is at `XXX.XXX.XXX.XXX`). Components with no config entry (`auto_backup`, `bambu_lab`, `eufy_security`, `hildebrandglow_dcc`, `octopus_energy`, `robovac`, `technitiumdns`, `uptime_kuma`, `webrtc`) were moved out of `custom_components/`.
+- **Backups**: Home Assistant's built-in scheduled backup (daily, 3 copies, encrypted) sits on the same volume; off-cluster copies come from Longhorn's `default` recurring-job group (hourly, daily and weekly to Backblaze B2). The old `auto_backup` automation was removed. Spotify was removed entirely (integrations, OAuth credential, automation, card). TP-Link, Ring, Samsung and Tuya may need the owner's own sign-in.
+- **Dashboards**: one dashboard (`/lovelace`, plus the `map` strategy dashboard) in the [Rounded](https://community.home-assistant.io/t/rounded-dashboard-guide/543043) style, every page single-column (`custom:vertical-layout`). `home` is the overview (room tiles and the CCTV/3D Printer/Speakers/Heating shortcuts); each room has its own subview page (Living Room, Kitchen + Dining, Hallway, Master/Admin's/Shray's Bedroom, Guest, Family, Garden), plus Heating (per-room Wiser controls) and 3D Printer (status, controls and AMS cards for the A1). Repeated cards are **reusable components** defined once under `decluttering_templates` in the dashboard (room title, light tile, light sliders, volume slider, now playing, media controls, heat tile, mode button, home room tiles, printer status/controls/AMS); pages call them with a few variables, so a style change is one edit. Light tiles grey out while unavailable and lights that only support on/off have no dimmer. Card JavaScript uses null-safe state lookups so a missing entity shows `--` instead of an error tile. The old Home, Home 2, Devices, System and tablet dashboards were merged or removed; originals are in the rollback folder. Renamed Cast entities were remapped (bedroom speaker group `media_player.admin_s_bedroom`, living room TV `media_player.living_room_tv`, Bravia `media_player.sony_kdl_40w705c`).
+- **Rollback copies**: `/config/pre-overhaul-2026-12-15/` holds the registry files, the full `.storage`, the original automations/scripts/configuration, the pruned items, the original dashboards (`dash-before-*.json`), the moved config files, and a Matter data snapshot. Delete it once the overhaul has been confirmed good (about 70 MB).
+- **Recorder** (`integrations/recorder.yaml`): only the listed domains are recorded. `sensor` was added on 2026-12-16; without it sensor graphs have no history.
+- **Later changes (2026-12-15/16)**: automations are named `Area · Function – detail`, with categories and labels. Removed: the Android TV, Android TV Remote, HomeKit Controller, Bluetooth, Broadlink, DLNA, Google Assistant and Speedtest.net integrations.
+- **Network page** (`/lovelace/network`, chip on the Home header): router stats come from Netdata on the router (`integrations/router_netdata.yaml`), plus the UniFi APs and the Tailscale integration (its OAuth client was entered in the UI).
+- **Restarting Home Assistant**: use the `homeassistant.restart` service, not `kubectl rollout restart`. The rollout annotation is stripped by Flux at its next sync, which rolls the pod a second time.
+
+## Matter (matterjs-server sidecar)
+
+The sidecar runs `ghcr.io/matter-js/matterjs-server` with its data in the `matter-server-data` subPath of the PVC. It was migrated from python-matter-server on 2026-08-06; the legacy `chip.json` and `<id>.json` files are still on disk and are re-read on every start (harmless once the native store, `server-1-fff1/`, exists).
+
+**Failure mode seen on 2026-12-15**: the server crashed with `Fabric with index 1 is already present but not under the control of the Fabric Authority`. Cause: the native store had two root CAs. The Fabric Authority (`certificates` key) held a fresh root created during the first migration, while the devices and the `credentials` key held the original one (all nodes trust the original root). matter.js refuses to start when the provided fabric is not controlled by the authority; a newer image does not change that.
+
+**Recovery without re-pairing** (stop Home Assistant first; take a copy of `matter-server-data`):
+
+1. Compare root public-key fingerprints of `certificates`, `credentials` and `fabrics` in `server-1-fff1/snapshot.json.gz`, and check which one the nodes' operational-credentials data contains. Devices trust that root.
+2. Append one entry to `server-1-fff1/wal/00000001.jsonl` that sets `certificates` (root and ICAC fields) and `fabrics.fabrics[0]` to the original CA and fabric record from `credentials` (keep the fabric label). Copy the stored values verbatim; the write-ahead log uses the same encoding as the snapshot.
+3. Start Home Assistant; the log should show `Loaded stored credentials with ID 1` and the nodes reconnect.
 
 ## Single Sign-On (Authelia)
 
