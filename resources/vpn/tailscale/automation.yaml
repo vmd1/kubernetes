@@ -55,7 +55,7 @@ spec:
       serviceAccountName: tailscale-region-controller
       containers:
         - name: controller
-          image: ghcr.io/vmd1-lab/tailscale-region-controller:latest@sha256:356c38b5d6abf99816e17dd71ec9abc8d1a79c8b1a403f593462d6c33d96e87b
+          image: ghcr.io/vmd1-lab/tailscale-region-controller:latest@sha256:69827bfc32dcaa1d5ccf9c548813b41b95e824d9f44ddb353ddfbba872c7e800
           imagePullPolicy: IfNotPresent
           env:
             - name: MALLOC_TRIM_THRESHOLD_
