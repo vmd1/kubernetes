@@ -41,7 +41,7 @@ spec:
               valueFrom:
                 secretKeyRef: {name: edge-registry-creds, key: password}
             - name: EDGE_REPO_ALLOWLIST
-              value: '^https://github\.com/vmd1/'
+              value: '.*'
             - name: MAX_CONCURRENT_JOBS
               value: "1"
             - name: EDGE_FAST_PATH
