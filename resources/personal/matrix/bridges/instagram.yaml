@@ -50,7 +50,8 @@ spec:
         - name: bridge
           image: dock.mau.dev/mautrix/meta:ig-v0.2612.0@sha256:c9bf8446153b5bb8da52fd1180c12846069f8e68207d4c948b6365e268de090f
           # -n: never write the upgraded config back; git is the source of truth.
-          command: [/usr/bin/mautrix-instagram, -c, /data/config.yaml, -n]
+          # The ig- image installs the Instagram binary under the old name.
+          command: [/usr/bin/mautrix-meta, -c, /data/config.yaml, -n]
           workingDir: /data
           ports:
             - containerPort: 29319
@@ -82,6 +83,8 @@ metadata:
   name: mautrix-instagram
   namespace: matrix
 spec:
+  # The homeserver must reach a bridge before it can report ready (it pings back at startup).
+  publishNotReadyAddresses: true
   selector:
     app: mautrix-instagram
   ports:

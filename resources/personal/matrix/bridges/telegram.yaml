@@ -82,6 +82,8 @@ metadata:
   name: mautrix-telegram
   namespace: matrix
 spec:
+  # The homeserver must reach a bridge before it can report ready (it pings back at startup).
+  publishNotReadyAddresses: true
   selector:
     app: mautrix-telegram
   ports:
