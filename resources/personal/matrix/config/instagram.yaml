@@ -1,0 +1,38 @@
+bridge:
+  command_prefix: '!ig'
+  permissions:
+    "vmd1.homelab": user
+    "@*:vmd1.homelab": admin
+homeserver:
+  address: http://continuwuity:8008
+  domain: vmd1.homelab
+appservice:
+  address: http://mautrix-instagram:29319
+  public_address: https://api.vmd1.homelab/v1/bridges/instagram
+  hostname: XXX.XXX.XXX.XXX
+  port: 29319
+  id: meta
+  bot:
+    username: metabot
+    displayname: Instagram bridge bot
+  username_template: 'meta_{{.}}'
+database:
+  type: postgres
+  max_open_conns: 5
+  max_idle_conns: 1
+provisioning:
+  # Lets a client drive login with the user's own Matrix token.
+  allow_matrix_auth: true
+backfill:
+  enabled: true
+  max_initial_messages: 50
+  max_catchup_messages: 500
+double_puppet:
+  servers:
+    vmd1.homelab: http://continuwuity:8008
+  allow_discovery: true
+logging:
+  min_level: info
+  writers:
+    - type: stdout
+      format: pretty-colored

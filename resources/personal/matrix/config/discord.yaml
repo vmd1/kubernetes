@@ -1,0 +1,33 @@
+# Still the legacy (pre-bridgev2) config layout.
+homeserver:
+  address: http://continuwuity:8008
+  domain: vmd1.homelab
+appservice:
+  address: http://mautrix-discord:29334
+  hostname: XXX.XXX.XXX.XXX
+  port: 29334
+  database:
+    type: postgres
+    max_open_conns: 5
+    max_idle_conns: 1
+  id: discord
+  bot:
+    username: discordbot
+    displayname: Discord bridge bot
+    avatar: mxc://maunium.net/nIdEykemnwdisvHbpxflpDlC
+bridge:
+  username_template: discord_{{.}}
+  command_prefix: '!discord'
+  public_address: https://api.vmd1.homelab/v1/bridges/discord
+  restricted_rooms: true
+  double_puppet_server_map:
+    vmd1.homelab: http://continuwuity:8008
+  double_puppet_allow_discovery: true
+  permissions:
+    "vmd1.homelab": user
+    "@*:vmd1.homelab": admin
+logging:
+  min_level: info
+  writers:
+    - type: stdout
+      format: pretty-colored

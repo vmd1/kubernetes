@@ -1,0 +1,89 @@
+# Telegram bridge
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mautrix-telegram
+  namespace: matrix
+spec:
+  replicas: 0 # needs an api_id/api_hash first, see ../README.md
+  # One instance only (two would fight over the same remote session). Not
+  # `type: Recreate`: server-side apply cannot drop the live rollingUpdate block.
+  strategy:
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
+  selector:
+    matchLabels:
+      app: mautrix-telegram
+  template:
+    metadata:
+      labels:
+        app: mautrix-telegram
+        app.kubernetes.io/name: mautrix-telegram
+    spec:
+      automountServiceAccountToken: false
+      # Home nodes only: next to Postgres, and remote networks see the home connection at login.
+      nodeSelector:
+        topology.kubernetes.io/zone: uk-home
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1337
+        runAsGroup: 1337
+        fsGroup: 1337
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        # Merges the readable config (ConfigMap) with the secret values (Secret).
+        - name: config
+          image: dock.mau.dev/mautrix/telegram:v0.2612.0@sha256:04784a073e0acc32b2a166a402a8ff98c98223a3e25f3f1404151d6f79d0f295
+          command:
+            - sh
+            - -c
+            - yq eval-all '. as $item ireduce ({}; . * $item)' /config/config.yaml /secret/secrets.yaml > /data/config.yaml
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 64Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: secret, mountPath: /secret, readOnly: true}
+      containers:
+        - name: bridge
+          image: dock.mau.dev/mautrix/telegram:v0.2612.0@sha256:04784a073e0acc32b2a166a402a8ff98c98223a3e25f3f1404151d6f79d0f295
+          # -n: never write the upgraded config back; git is the source of truth.
+          command: [/usr/bin/mautrix-telegram, -c, /data/config.yaml, -n]
+          workingDir: /data
+          ports:
+            - containerPort: 29317
+          readinessProbe:
+            httpGet: {path: /_matrix/mau/ready, port: 29317}
+            periodSeconds: 15
+          resources:
+            requests: {cpu: 10m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: config
+          configMap:
+            name: mautrix-telegram-config
+        - name: secret
+          secret:
+            secretName: mautrix-telegram
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mautrix-telegram
+  namespace: matrix
+spec:
+  selector:
+    app: mautrix-telegram
+  ports:
+    - port: 29317
+      targetPort: 29317

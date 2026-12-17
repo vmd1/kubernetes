@@ -1,0 +1,89 @@
+# LinkedIn bridge
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mautrix-linkedin
+  namespace: matrix
+spec:
+  replicas: 1
+  # One instance only (two would fight over the same remote session). Not
+  # `type: Recreate`: server-side apply cannot drop the live rollingUpdate block.
+  strategy:
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
+  selector:
+    matchLabels:
+      app: mautrix-linkedin
+  template:
+    metadata:
+      labels:
+        app: mautrix-linkedin
+        app.kubernetes.io/name: mautrix-linkedin
+    spec:
+      automountServiceAccountToken: false
+      # Home nodes only: next to Postgres, and remote networks see the home connection at login.
+      nodeSelector:
+        topology.kubernetes.io/zone: uk-home
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1337
+        runAsGroup: 1337
+        fsGroup: 1337
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        # Merges the readable config (ConfigMap) with the secret values (Secret).
+        - name: config
+          image: dock.mau.dev/mautrix/linkedin:v0.2611.0@sha256:46a8317871f73046a3634ec74f52c80046af7d4addfd34d65d2750b92dac3b2c
+          command:
+            - sh
+            - -c
+            - yq eval-all '. as $item ireduce ({}; . * $item)' /config/config.yaml /secret/secrets.yaml > /data/config.yaml
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 64Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: secret, mountPath: /secret, readOnly: true}
+      containers:
+        - name: bridge
+          image: dock.mau.dev/mautrix/linkedin:v0.2611.0@sha256:46a8317871f73046a3634ec74f52c80046af7d4addfd34d65d2750b92dac3b2c
+          # -n: never write the upgraded config back; git is the source of truth.
+          command: [/usr/bin/mautrix-linkedin, -c, /data/config.yaml, -n]
+          workingDir: /data
+          ports:
+            - containerPort: 29341
+          readinessProbe:
+            httpGet: {path: /_matrix/mau/ready, port: 29341}
+            periodSeconds: 15
+          resources:
+            requests: {cpu: 10m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: config
+          configMap:
+            name: mautrix-linkedin-config
+        - name: secret
+          secret:
+            secretName: mautrix-linkedin
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mautrix-linkedin
+  namespace: matrix
+spec:
+  selector:
+    app: mautrix-linkedin
+  ports:
+    - port: 29341
+      targetPort: 29341

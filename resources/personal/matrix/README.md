@@ -1,55 +1,60 @@
 # Matrix Stack (continuwuity + bridges)
 
-This directory hosts the self-hosted Matrix federation setup, utilizing the highly-tuned `continuwuity` homeserver implementation along with multiple bridges (WhatsApp, Discord, Google Chat, Google Messages, LinkedIn, EmailDawg) and a FluffyChat Web client.
+Self-hosted Matrix: the `continuwuity` homeserver for `vmd1.homelab`, a FluffyChat web client at
+`chat.vmd1.homelab`, and one mautrix bridge per network.
 
-## Breakdown of Files
+## Bridges
 
-| File | Description |
-| :--- | :--- |
-| [manifest.yaml](manifest.yaml) | Contains the deployments for `continuwuity`, `fluffychat`, and 6 `mautrix` bridge containers, along with ConfigMaps (continuwuity and fluffychat configs), services, and IngressRoutes. |
-| [secrets.sops.yaml](secrets.sops.yaml) | SOPS-encrypted Secret `matrix-db-secret` and ConfigMaps for each mautrix bridge (`mautrix-whatsapp-config`, `mautrix-discord-config`, `mautrix-googlechat-config`, `mautrix-gmessages-config`, `mautrix-linkedin-config`). |
-| [migrate.ps1](migrate.ps1) | A migration automation script to copy files from local directories into the cluster's Persistent Volumes via `kubectl cp` and then trigger the application of `manifest.yaml`. |
+| Network | Manifest | Image | Bot | Port | State |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| WhatsApp | [bridges/whatsapp.yaml](bridges/whatsapp.yaml) | `mautrix/whatsapp` | `@whatsappbot` | 29318 | running |
+| Instagram | [bridges/instagram.yaml](bridges/instagram.yaml) | `mautrix/meta:ig-*` | `@metabot` | 29319 | running |
+| X | [bridges/twitter.yaml](bridges/twitter.yaml) | `mautrix/twitter` | `@twitterbot` | 29327 | running |
+| Telegram | [bridges/telegram.yaml](bridges/telegram.yaml) | `mautrix/telegram` | `@telegrambot` | 29317 | **0 replicas** until it has API credentials |
+| Discord | [bridges/discord.yaml](bridges/discord.yaml) | `mautrix/discord` (legacy layout) | `@discordbot` | 29334 | running |
+| LinkedIn | [bridges/linkedin.yaml](bridges/linkedin.yaml) | `mautrix/linkedin` | `@linkedinbot` | 29341 | running |
 
-## Design Decisions
+Instagram keeps the appservice id `meta`, the `meta_*` ghost names and the `mautrix_meta`
+database from the old combined Meta bridge, which upstream split into separate Instagram and
+Messenger bridges in v26.07.
 
-- **Performance-Oriented Homeserver**: Employs `continuwuity` (built on the lightweight matrix spec) using the `:latest-maxperf` tags, optimized to run with low memory overhead while preserving federated capability.
-- **Dedicated Bridge Pods**: Spawns independent `mautrix-{whatsapp,discord,googlechat,gmessages,linkedin,emaildawg}` agent containers to link external messaging networks to Matrix rooms.
-- **Federation and Client Ingress Routing**:
-  - Exposes the client-server APIs on `matrix.vmd1.homelab`.
-  - Exposes standard server-to-server federation on `federation.vmd1.homelab` (exposing port `8448` over SSL).
-  - Routes requests matching `/.well-known/matrix` directly to provide correct client/server discovery mappings.
-- **Rate Limit and Headers**: `matrix-rate-limit` (average 600, burst 600, deliberately lenient because federation peers and clients behind one Cloudflare PoP share a bucket) and `security-headers` are on `matrix.vmd1.homelab`/`federation.vmd1.homelab` and `chat.vmd1.homelab`; the five public bridge routes (`api.vmd1.homelab/v1/bridges/*`) get the cluster `rate-limit` and `security-headers`. Bridges talk to continuwuity in-cluster (`http://continuwuity:8008`) and are called back at their ClusterIP service, so none of this is on the appservice path.
+## Configuration
 
+- [config/](config/) holds each bridge's `config.yaml`: only what differs from upstream defaults, in
+  plain text. Kustomize hashes the ConfigMap name, so a change rolls the pod.
+- [secrets.sops.yaml](secrets.sops.yaml) holds one Secret per bridge with `secrets.yaml` (tokens,
+  database URI, keys) and `registration.yaml` (what continuwuity is told about the bridge). A secret
+  change does not roll the pod by itself: `kubectl -n matrix rollout restart deploy/mautrix-<name>`.
+- An init container merges the two with `yq` into an `config.yaml` in an `emptyDir`. Bridges run
+  with `-n`, so they never rewrite it.
+- State lives in Postgres (CNPG `pg-cluster`, one `mautrix_<name>` database each); pods are stateless.
 
-## Dependencies
+## Appservice registration
 
-- **Database**: Connects to the CNPG PostgreSQL cluster for relational storage of messages, users, and rooms state.
-- **DNS Records**: Requires public DNS configuration pointing `matrix.vmd1.homelab`, `federation.vmd1.homelab`, and `chat.vmd1.homelab` to the cluster ingress nodes.
+Declarative: an init container on continuwuity turns every `registration.yaml` in the bridge Secrets
+(plus `mautrix-doublepuppet`, the token bridges use to post as you) into `admin_execute` commands, run
+at each start. After editing a registration, `kubectl -n matrix rollout restart deploy/continuwuity`.
+To add a bridge, add its Secret and list it in the `registrations` volume in
+[manifest.yaml](manifest.yaml). Command results, including `appservices list`, are in the
+homeserver log. Log in by sending `login` to the bridge bot.
 
-## Services & Routers
+## Enabling Telegram
 
-- **Kubernetes Services**: Exposes 8 separate services for `continuwuity`, `fluffychat`, and the 6 individual bridges.
-- **Ingress Routes**:
-  - `continuwuity`: Matches domains `matrix.vmd1.homelab`, `federation.vmd1.homelab`, and path `/.well-known/matrix`.
-  - `fluffychat`: Exposes FluffyChat web client at `chat.vmd1.homelab`.
-  - `bridges`: Handles API bridge calls at `api.vmd1.homelab/v1/bridges/*` matching stripPrefix middleware rules.
+1. Create an app at <https://my.telegram.org> and note `api_id` and `api_hash`.
+2. `sops secrets.sops.yaml`, and in `mautrix-telegram` set `network.api_id` / `network.api_hash`.
+3. Restart continuwuity, then set `replicas: 1` in [bridges/telegram.yaml](bridges/telegram.yaml).
 
-## Storage
+## Routing
 
-- **Continuwuity Storage**: PVC `continuwuity-data` (Longhorn storage, `20Gi`, ReadWriteOnce) containing homeserver keys, database local states, media caches, and runtime details.
-- **Bridges Storage**: Individual bridge data folders are allocated `2Gi` volumes using the Longhorn `longhorn-single-replica` storage class to persist bridge sessions, encryption keys, and SQLite cache databases.
+- `matrix.vmd1.homelab` (client-server) and `federation.vmd1.homelab`, plus `/.well-known/matrix/support`.
+- `api.vmd1.homelab/v1/bridges/<name>` for each bridge, prefix stripped. The provisioning API under it
+  (`/_matrix/provision`) accepts the user's own Matrix token, so a client can drive bridge login.
+- Bridges and continuwuity talk in-cluster (`http://continuwuity:8008` and each bridge Service).
+- `matrix-rate-limit` is deliberately lenient (600/600): federation peers and clients behind one
+  Cloudflare PoP share a bucket. Bridge routes use the cluster `rate-limit`.
 
-## Constraints & Scheduling
+## Scheduling, storage and network policy
 
-- **Migration Constraint**: Data must be seeded before the main application deployments start to prevent DB errors or unconfigured starts.
-- **Replica Constraint**: Standard single-replica deployments across all bridge instances to prevent multi-instance sessions or session hijack blockages on external chat platforms.
-
-## Configs & Credentials
-
-- ConfigMaps contain `continuwuity-config` and individual `mautrix-*` config and registration files.
-- Credentials and private keys are embedded in configuration files inside the persistent volumes.
-
-## Network policy
-
-Enrolled in the NetworkPolicy baseline (docs/cluster-hardening-plan.md, Appendix E): baseline, db-client, egress-public. Ingress ports 8008, 80 and the five bridge ports. Same-namespace traffic is allowed; everything else is denied by default.
-
+Everything is pinned to `uk-home`. continuwuity's data is the `continuwuity-data` PVC (20Gi,
+`longhorn-single-replica`). NetworkPolicy: baseline, db-client, egress-public; ingress on 8008, 80
+and the bridge ports.

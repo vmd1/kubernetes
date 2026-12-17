@@ -1,0 +1,89 @@
+# Instagram bridge
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mautrix-instagram
+  namespace: matrix
+spec:
+  replicas: 1
+  # One instance only (two would fight over the same remote session). Not
+  # `type: Recreate`: server-side apply cannot drop the live rollingUpdate block.
+  strategy:
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
+  selector:
+    matchLabels:
+      app: mautrix-instagram
+  template:
+    metadata:
+      labels:
+        app: mautrix-instagram
+        app.kubernetes.io/name: mautrix-instagram
+    spec:
+      automountServiceAccountToken: false
+      # Home nodes only: next to Postgres, and remote networks see the home connection at login.
+      nodeSelector:
+        topology.kubernetes.io/zone: uk-home
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1337
+        runAsGroup: 1337
+        fsGroup: 1337
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        # Merges the readable config (ConfigMap) with the secret values (Secret).
+        - name: config
+          image: dock.mau.dev/mautrix/meta:ig-v0.2612.0@sha256:c9bf8446153b5bb8da52fd1180c12846069f8e68207d4c948b6365e268de090f
+          command:
+            - sh
+            - -c
+            - yq eval-all '. as $item ireduce ({}; . * $item)' /config/config.yaml /secret/secrets.yaml > /data/config.yaml
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 64Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: secret, mountPath: /secret, readOnly: true}
+      containers:
+        - name: bridge
+          image: dock.mau.dev/mautrix/meta:ig-v0.2612.0@sha256:c9bf8446153b5bb8da52fd1180c12846069f8e68207d4c948b6365e268de090f
+          # -n: never write the upgraded config back; git is the source of truth.
+          command: [/usr/bin/mautrix-instagram, -c, /data/config.yaml, -n]
+          workingDir: /data
+          ports:
+            - containerPort: 29319
+          readinessProbe:
+            httpGet: {path: /_matrix/mau/ready, port: 29319}
+            periodSeconds: 15
+          resources:
+            requests: {cpu: 10m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: config
+          configMap:
+            name: mautrix-instagram-config
+        - name: secret
+          secret:
+            secretName: mautrix-instagram
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mautrix-instagram
+  namespace: matrix
+spec:
+  selector:
+    app: mautrix-instagram
+  ports:
+    - port: 29319
+      targetPort: 29319

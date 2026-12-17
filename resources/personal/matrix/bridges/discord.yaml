@@ -1,0 +1,89 @@
+# Discord bridge
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mautrix-discord
+  namespace: matrix
+spec:
+  replicas: 1
+  # One instance only (two would fight over the same remote session). Not
+  # `type: Recreate`: server-side apply cannot drop the live rollingUpdate block.
+  strategy:
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
+  selector:
+    matchLabels:
+      app: mautrix-discord
+  template:
+    metadata:
+      labels:
+        app: mautrix-discord
+        app.kubernetes.io/name: mautrix-discord
+    spec:
+      automountServiceAccountToken: false
+      # Home nodes only: next to Postgres, and remote networks see the home connection at login.
+      nodeSelector:
+        topology.kubernetes.io/zone: uk-home
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1337
+        runAsGroup: 1337
+        fsGroup: 1337
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        # Merges the readable config (ConfigMap) with the secret values (Secret).
+        - name: config
+          image: dock.mau.dev/mautrix/discord:v0.7.7@sha256:065405ca2f961b2687ca577c4eb65592c139d641342a9611d98b5394f30cf84a
+          command:
+            - sh
+            - -c
+            - yq eval-all '. as $item ireduce ({}; . * $item)' /config/config.yaml /secret/secrets.yaml > /data/config.yaml
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 64Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: secret, mountPath: /secret, readOnly: true}
+      containers:
+        - name: bridge
+          image: dock.mau.dev/mautrix/discord:v0.7.7@sha256:065405ca2f961b2687ca577c4eb65592c139d641342a9611d98b5394f30cf84a
+          # -n: never write the upgraded config back; git is the source of truth.
+          command: [/usr/bin/mautrix-discord, -c, /data/config.yaml, -n]
+          workingDir: /data
+          ports:
+            - containerPort: 29334
+          readinessProbe:
+            httpGet: {path: /_matrix/mau/ready, port: 29334}
+            periodSeconds: 15
+          resources:
+            requests: {cpu: 10m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: config
+          configMap:
+            name: mautrix-discord-config
+        - name: secret
+          secret:
+            secretName: mautrix-discord
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mautrix-discord
+  namespace: matrix
+spec:
+  selector:
+    app: mautrix-discord
+  ports:
+    - port: 29334
+      targetPort: 29334

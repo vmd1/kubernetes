@@ -1,0 +1,89 @@
+# X (Twitter) bridge
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mautrix-twitter
+  namespace: matrix
+spec:
+  replicas: 1
+  # One instance only (two would fight over the same remote session). Not
+  # `type: Recreate`: server-side apply cannot drop the live rollingUpdate block.
+  strategy:
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
+  selector:
+    matchLabels:
+      app: mautrix-twitter
+  template:
+    metadata:
+      labels:
+        app: mautrix-twitter
+        app.kubernetes.io/name: mautrix-twitter
+    spec:
+      automountServiceAccountToken: false
+      # Home nodes only: next to Postgres, and remote networks see the home connection at login.
+      nodeSelector:
+        topology.kubernetes.io/zone: uk-home
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1337
+        runAsGroup: 1337
+        fsGroup: 1337
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        # Merges the readable config (ConfigMap) with the secret values (Secret).
+        - name: config
+          image: dock.mau.dev/mautrix/twitter:v0.2612.0@sha256:55b7e58c537c8406349deefba67532d23b401e890b8c60d5cfcad8b96a9ebef1
+          command:
+            - sh
+            - -c
+            - yq eval-all '. as $item ireduce ({}; . * $item)' /config/config.yaml /secret/secrets.yaml > /data/config.yaml
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 64Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: secret, mountPath: /secret, readOnly: true}
+      containers:
+        - name: bridge
+          image: dock.mau.dev/mautrix/twitter:v0.2612.0@sha256:55b7e58c537c8406349deefba67532d23b401e890b8c60d5cfcad8b96a9ebef1
+          # -n: never write the upgraded config back; git is the source of truth.
+          command: [/usr/bin/mautrix-twitter, -c, /data/config.yaml, -n]
+          workingDir: /data
+          ports:
+            - containerPort: 29327
+          readinessProbe:
+            httpGet: {path: /_matrix/mau/ready, port: 29327}
+            periodSeconds: 15
+          resources:
+            requests: {cpu: 10m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: config
+          configMap:
+            name: mautrix-twitter-config
+        - name: secret
+          secret:
+            secretName: mautrix-twitter
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mautrix-twitter
+  namespace: matrix
+spec:
+  selector:
+    app: mautrix-twitter
+  ports:
+    - port: 29327
+      targetPort: 29327
